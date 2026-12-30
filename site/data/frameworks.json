@@ -2125,7 +2125,7 @@
     "repo": "https://github.com/netonframework/neton",
     "type": "emerging",
     "engine": "netonstream",
-    "mode": "tuned",
+    "mode": "standard",
     "completeness": {
       "routing": true,
       "middleware": true,
