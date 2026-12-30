@@ -1,0 +1,6 @@
+/// The HttpArena entry: every HTTP/1.1 profile that counts for a framework.
+Package {
+    name: "arena"
+    src: "src"
+    deps: [Dep { name: "akhal", allow_ffi: true, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }]
+}
