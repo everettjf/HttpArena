@@ -4,10 +4,19 @@ Lock {
       name: "akhal"
       url: "https://github.com/atomsprout/akhal.git"
       version: "0.2.0"
-      commit: "579e4b964633f5a3f972fb8b3324136122002ba8"
-      hash: "blake3:de29cdfa74b17645afdf3c759cf9274aa404e57639c327f0e612e45536c8e47d"
+      commit: "94db02a86bd9fab92cd267cc2c80c1316f52b187"
+      hash: "blake3:051a63a711df6bdf9cccb69ce9b10973cda392685fe41e3fcc150d44398fa575"
       deps: ["http"]
       caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler]
+      allow_ffi: true
+    }
+    LockedDep {
+      name: "akhal_h3"
+      url: "https://github.com/atomsprout/akhal.git"
+      version: "0.2.0"
+      commit: "94db02a86bd9fab92cd267cc2c80c1316f52b187"
+      hash: "blake3:3625bc551dfaa8103704f40de7794a457dc76d6daf6ba655c2346e293c36a109"
+      path: "h3"
       allow_ffi: true
     }
     LockedDep {

@@ -63,25 +63,43 @@ fn fit(mut items: Vec<Priced>, mut rest: Vec<Priced>, count: u64) fails { std.No
 }
 
 /// `POST /json?k=3`: the document with every array reversed, then rotated right by `k`.
-fn reorder_document(mut c: akhal.Ctx<State>) {
+fn reorder(mut c: akhal.Ctx<State>) {
     let k: i64 = c.query_i64("k") ?? -1
     if k < 0 { c.text(400, "k must be a whole number"); return }
-    let doc: akhal.Document = try { c.document()? } catch {
+    let v: std.json.Value = try { c.json<State, std.json.Value>()? } catch {
         std.json.Bad { .. } => { c.text(400, "the body is not valid JSON"); return },
     }
-    for x in 0..doc.count() {
-        if doc.kind(x) is .Array {
-            let n: u64 = doc.len(x)
-            if n > 1 {
-                // The whole array reversed and then rotated right by `r` is the first `r` elements and
-                // the rest, each reversed where they are.
-                let r: u64 = k.to_u64() % n
-                doc.reverse(x, 0, r)
-                doc.reverse(x, r, n)
-            }
-        }
+    turn(mut v, k.to_u64())
+    c.send(200, v)
+}
+
+fn turn(mut v: std.json.Value, k: u64) {
+    match std.mem.replace(mut v, .Null) {
+        .List { items } => {
+            let n: u64 = items.len()
+            for i in 0..n { turn(mut items[i], k) }
+            // An array reversed and then rotated right by `r` is its first `r` elements and the rest,
+            // each reversed where they are.
+            if n > 1 { let r: u64 = k % n; flip(mut items, 0, r); flip(mut items, r, n) }
+            v = .List { items: move items }
+        },
+        .Object { keys, values } => {
+            for i in 0..values.len() { turn(mut values[i], k) }
+            v = .Object { keys: move keys, values: move values }
+        },
+        other => { v = move other },
     }
-    c.send_document(200, move doc)
+}
+
+fn flip(mut items: buf<std.json.Value>, from: u64, to: u64) {
+    let a: u64 = from
+    let b: u64 = to
+    while a + 1 < b {
+        b -= 1
+        let x: std.json.Value = std.mem.replace(mut items[a], .Null)
+        items[a] = std.mem.replace(mut items[b], move x)
+        a += 1
+    }
 }
 
 /// `GET /ws`: every message back as it came.
@@ -167,9 +185,11 @@ fn form_count(body: [u8]) -> u64 fails { akhal.Bodied } {
 /// How many fields a JSON object holds at its top, having been decoded.
 fn json_keys(body: [u8]) -> u64 {
     try {
-        let d: akhal.Document = akhal.Document.new()
-        d.parse(body)?
-        d.len(0)
+        match std.json.decode_bytes<std.json.Value>(body)? {
+            .Object { keys, .. } => keys.len(),
+            .List { items } => items.len(),
+            _ => 0,
+        }
     } catch { _ => 0 }
 }
 
@@ -191,14 +211,15 @@ pub fn main() -> u8 {
     r.get("/baseline2", sum)
     r.post("/baseline2", sum)
     r.get("/delay/{ms}", delay)
-    r.post("/json", reorder_document)
+    r.post("/json", reorder)
     r.post("/echo", echo)
     r.post("/parse", parse_body)
     r.ws("/ws", echo_ws)
-    r.wrap(akhal.compress)
-    r.get("/json/{count}", products)
-    provide { std.sys.Host, akhal.Native } {
+    provide { std.sys.Host, akhal.Native, akhal_h3.Native } {
+        akhal_h3.enable()
         r.files("/static", std.sys.Env.var("STATIC") ?? "/data/static")
+        r.wrap(akhal.compress)
+        r.get("/json/{count}", products)
         r.rpc("/benchmark.BenchmarkService/GetSum", get_sum)
         r.get("/spec", spec)
         r.post("/spec", spec_echo)
@@ -216,6 +237,8 @@ pub fn main() -> u8 {
         }
         let o: akhal.Options = akhal.Options {
             tls_port: 8081,
+            // HTTP/3, on the port that has HTTP/2 over TCP.
+            h3_port: 8443,
             // 8082 takes cleartext HTTP/2, which needs no setting of its own, and 8443 offers
             // HTTP/2 in the TLS handshake.
             listen: if readable(rotate_cert) {

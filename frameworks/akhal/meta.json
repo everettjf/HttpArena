@@ -10,7 +10,7 @@
     "request": true,
     "response": true
   },
-  "description": "Express-style framework for Blood: one process per CPU, io_uring for plain and, with OpenSSL, for TLS connections. JSON through Blood's standard library and the framework's own document model, gzip through the framework's compression middleware. mimalloc as the allocator.",
+  "description": "Express-style framework for Blood: one process per CPU, io_uring for plain and, with OpenSSL, for TLS connections. HTTP/3 through ngtcp2 and nghttp3. JSON through Blood's standard library, gzip through the framework's compression middleware. mimalloc as the allocator.",
   "repo": "https://github.com/atomsprout/akhal",
   "website": "https://akhal.dev",
   "enabled": true,
@@ -34,11 +34,14 @@
     "static-tls",
     "static-h2",
     "unary-grpc",
-    "unary-grpc-tls"
+    "unary-grpc-tls",
+    "baseline-h3",
+    "static-h3"
   ],
   "spec": [
     "h1",
     "h2",
+    "h3",
     "ws"
   ],
   "tls_check": true,
